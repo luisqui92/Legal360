@@ -5,7 +5,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import Field, field_validator
 from sqlalchemy import ForeignKeyConstraint, ForeignKey, String, Text, BigInteger, select, func
 from sqlalchemy.orm import Mapped, mapped_column, Session
-from .app import Base, User, Case, actor, role, scoped, get_db, uid, now, log, fields, Strict
+from .app import Base, User, Case, actor, role, scoped, get_db, uid, now, log, fields, Strict, case_scope
 
 router=APIRouter(prefix='/api')
 class Entry(Base):
@@ -61,7 +61,7 @@ def fee_out(x):
 @router.get('/entries')
 def entries(case_id:str|None=None,kind:Literal['actuacion','audiencia','plazo','tarea','prueba']|None=None,offset:int=Query(0,ge=0),u:User=Depends(actor),db:Session=Depends(get_db)):
     role(u,'admin','abogado')
-    q=select(Entry).where(Entry.firm_id==u.firm_id)
+    q=case_scope(select(Entry).where(Entry.firm_id==u.firm_id),u,Entry.case_id)
     if case_id:
         scoped(db,Case,u,case_id)
         q=q.where(Entry.case_id==case_id)
@@ -79,7 +79,7 @@ def set_entry_status(id:str,data:EntryStatus,u:User=Depends(actor),db:Session=De
 @router.get('/fees')
 def fees(case_id:str|None=None,offset:int=Query(0,ge=0),u:User=Depends(actor),db:Session=Depends(get_db)):
     role(u,'admin','abogado')
-    q=select(Fee).where(Fee.firm_id==u.firm_id)
+    q=case_scope(select(Fee).where(Fee.firm_id==u.firm_id),u,Fee.case_id)
     if case_id:
         scoped(db,Case,u,case_id); q=q.where(Fee.case_id==case_id)
     return [fee_out(x) for x in db.scalars(q.order_by(Fee.date.desc(),Fee.id).offset(offset).limit(100))]
@@ -91,7 +91,7 @@ def create_fee(data:FeeIn,u:User=Depends(actor),db:Session=Depends(get_db)):
 @router.get('/fees/summary')
 def fee_summary(case_id:str|None=None,u:User=Depends(actor),db:Session=Depends(get_db)):
     role(u,'admin','abogado')
-    q=select(Fee.kind,func.sum(Fee.amount_centavos)).where(Fee.firm_id==u.firm_id)
+    q=case_scope(select(Fee.kind,func.sum(Fee.amount_centavos)).where(Fee.firm_id==u.firm_id),u,Fee.case_id)
     if case_id:
         scoped(db,Case,u,case_id); q=q.where(Fee.case_id==case_id)
     totals={'cargo':0,'pago':0,'gasto':0}

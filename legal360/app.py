@@ -56,6 +56,12 @@ class Case(Base):
     status: Mapped[str]=mapped_column(String(30),default='abierto')
     notes: Mapped[str]=mapped_column(Text,default='')
     created: Mapped[int]=mapped_column(BigInteger,default=now)
+class CaseMember(Base):
+    __tablename__='case_members'
+    __table_args__=(ForeignKeyConstraint(['firm_id','case_id'],['cases.firm_id','cases.id']),ForeignKeyConstraint(['firm_id','user_id'],['users.firm_id','users.id']))
+    firm_id: Mapped[str]=mapped_column(ForeignKey('firms.id'),primary_key=True)
+    case_id: Mapped[str]=mapped_column(String(36),primary_key=True)
+    user_id: Mapped[str]=mapped_column(String(36),primary_key=True)
 class Audit(Base):
     __tablename__='audit'
     id: Mapped[str]=mapped_column(String(36),primary_key=True,default=uid)
@@ -87,9 +93,16 @@ def actor(authorization: str|None=Header(default=None), db:Session=Depends(get_d
 
 def role(u,*roles):
     if u.role not in roles: raise HTTPException(403,'Acceso no autorizado')
+def case_ids(u):
+    return select(CaseMember.case_id).where(CaseMember.firm_id==u.firm_id,CaseMember.user_id==u.id)
+def case_scope(q,u,column):
+    return q if u.role=='admin' else q.where(column.in_(case_ids(u)))
 def scoped(db,model,u,id):
     item=db.scalar(select(model).where(model.id==id,model.firm_id==u.firm_id))
     if not item: raise HTTPException(404,'Registro no encontrado')
+    if u.role!='admin' and (model is Case or hasattr(item,'case_id')):
+        cid=item.id if model is Case else item.case_id
+        if not db.get(CaseMember,(u.firm_id,cid,u.id)): raise HTTPException(404,'Registro no encontrado')
     return item
 
 def log(db,u,action,target): db.add(Audit(firm_id=u.firm_id,user_id=u.id,action=action,target=target))
@@ -122,7 +135,7 @@ class CaseIn(Strict):
     status: Literal['abierto','en_proceso','cerrado']='abierto'
     notes: str=Field(default='',max_length=12000)
 
-app=FastAPI(title='LEGAL 360',version='0.2.0',docs_url=None,redoc_url=None,openapi_url=None)
+app=FastAPI(title='LEGAL 360',version='0.3.0',docs_url=None,redoc_url=None,openapi_url=None)
 static=Path(__file__).parent/'static'
 app.mount('/static',StaticFiles(directory=static),name='static')
 @app.middleware('http')
@@ -154,7 +167,9 @@ def logout(authorization:str=Header(),u:User=Depends(actor),db:Session=Depends(g
     s=db.get(LoginSession,digest(authorization[7:])); db.delete(s); log(db,u,'logout',u.id); db.commit(); return {'ok':True}
 @app.get('/api/dashboard')
 def dashboard(u:User=Depends(actor),db:Session=Depends(get_db)):
-    def count(model,*conditions): return db.scalar(select(func.count()).select_from(model).where(model.firm_id==u.firm_id,*conditions))
+    def count(model,*conditions):
+        q=select(func.count()).select_from(model).where(model.firm_id==u.firm_id,*conditions)
+        return db.scalar(case_scope(q,u,Case.id) if model is Case else q)
     return {'clients':count(Client),'cases':count(Case) if u.role!='asistente' else None,'open':count(Case,Case.status!='cerrado') if u.role!='asistente' else None,'users':count(User) if u.role=='admin' else None}
 @app.get('/api/clients')
 def clients(offset:int=0, u:User=Depends(actor),db:Session=Depends(get_db)):
@@ -172,11 +187,11 @@ def edit_client(id:str,data:ClientIn,u:User=Depends(actor),db:Session=Depends(ge
 def cases(offset:int=0,u:User=Depends(actor),db:Session=Depends(get_db)):
     role(u,'admin','abogado')
     if offset<0: raise HTTPException(422,'Desplazamiento inválido')
-    return [fields(c,'id client_id title area reference status created') for c in db.scalars(select(Case).where(Case.firm_id==u.firm_id).order_by(Case.created.desc(),Case.id).offset(offset).limit(100))]
+    return [fields(c,'id client_id title area reference status created') for c in db.scalars(case_scope(select(Case).where(Case.firm_id==u.firm_id),u,Case.id).order_by(Case.created.desc(),Case.id).offset(offset).limit(100))]
 @app.post('/api/cases',status_code=201)
 def add_case(data:CaseIn,u:User=Depends(actor),db:Session=Depends(get_db)):
     role(u,'admin','abogado'); scoped(db,Client,u,data.client_id)
-    c=Case(firm_id=u.firm_id,**data.model_dump()); db.add(c); db.flush(); log(db,u,'case.create',c.id); db.commit(); return case_out(c)
+    c=Case(firm_id=u.firm_id,**data.model_dump()); db.add(c); db.flush(); db.add(CaseMember(firm_id=u.firm_id,case_id=c.id,user_id=u.id)); log(db,u,'case.create',c.id); db.commit(); return case_out(c)
 @app.get('/api/cases/{id}')
 def get_case(id:str,u:User=Depends(actor),db:Session=Depends(get_db)):
     role(u,'admin','abogado'); c=scoped(db,Case,u,id); log(db,u,'case.read',id); db.commit(); return case_out(c)
@@ -201,3 +216,6 @@ def audit(u:User=Depends(actor),db:Session=Depends(get_db)):
 
 from .workspace import router as workspace_router
 app.include_router(workspace_router)
+
+from .backend import router as backend_router
+app.include_router(backend_router)
