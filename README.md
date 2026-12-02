@@ -1,12 +1,9 @@
 # LEGAL 360
 
-Plataforma multiempresa de gestión jurídica para abogados, consultorios y bufetes. Proyecto en desarrollo; no utilizar con expedientes reales todavía.
+Plataforma multiempresa de gestión jurídica para abogados, consultorios y bufetes. Versión 0.2 de desarrollo; no utilizar con expedientes reales.
 
-## Arquitectura
-FastAPI, SQLAlchemy, PostgreSQL (producción), SQLite (desarrollo), interfaz web. Cada operación debe validar organización y permisos. Nunca versionar credenciales, bases de datos, documentos de clientes ni expedientes.
+FastAPI, SQLAlchemy, SQLite para pruebas y PostgreSQL previsto. Autenticación, roles, clientes, expedientes, actuaciones, agenda manual, tareas, referencias de pruebas, registro de honorarios y auditoría.
 
-## Desarrollo
-Ver instrucciones de instalación en `docs/SETUP.md` cuando se incorpore el núcleo.
+[Instalación](docs/SETUP.md) · [Hoja de ruta](docs/ROADMAP.md)
 
-## Hoja de ruta
-Núcleo multiempresa; expedientes, actuaciones, agenda y tareas; documentos y pruebas; honorarios; IA jurídica con fuentes verificables y revisión humana; portal del cliente y WhatsApp; auditoría de seguridad, despliegue y copias de seguridad.
+No versionar credenciales, documentos ni datos de clientes. No utilizar para calcular plazos legales ni emitir facturas fiscales. IA jurídica y demás integraciones pendientes.
