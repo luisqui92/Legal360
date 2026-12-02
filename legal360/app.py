@@ -219,3 +219,6 @@ app.include_router(workspace_router)
 
 from .backend import router as backend_router
 app.include_router(backend_router)
+
+from .processing import router as processing_router
+app.include_router(processing_router)

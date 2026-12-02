@@ -5,7 +5,7 @@ from fastapi.testclient import TestClient
 from legal360.app import app, Base, engine, SessionLocal, Firm, User, ph, LoginSession, digest
 import pytest
 
-@pytest.fixture(scope='module')
+@pytest.fixture(scope='session')
 def ctx():
     Base.metadata.create_all(engine)
     with SessionLocal() as db:

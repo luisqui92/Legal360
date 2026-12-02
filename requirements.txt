@@ -6,3 +6,4 @@ pydantic==2.13.5
 psycopg[binary]>=3.2,<4
 cryptography>=44,<49
 alembic>=1.14,<2
+pypdf>=6,<7
