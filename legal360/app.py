@@ -135,7 +135,7 @@ class CaseIn(Strict):
     status: Literal['abierto','en_proceso','cerrado']='abierto'
     notes: str=Field(default='',max_length=12000)
 
-app=FastAPI(title='LEGAL 360',version='0.5.0',docs_url=None,redoc_url=None,openapi_url=None)
+app=FastAPI(title='LEGAL 360',version='0.6.0',docs_url=None,redoc_url=None,openapi_url=None)
 static=Path(__file__).parent/'static'
 app.mount('/static',StaticFiles(directory=static),name='static')
 @app.middleware('http')
@@ -228,3 +228,8 @@ app.include_router(operations_router)
 
 from .ai_engine import router as ai_router
 app.include_router(ai_router)
+
+from .library import router as library_router
+from .media import router as media_router
+app.include_router(library_router)
+app.include_router(media_router)

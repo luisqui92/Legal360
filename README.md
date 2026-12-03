@@ -1,7 +1,7 @@
 # LEGAL 360
 
-Plataforma multiempresa de gestión jurídica. Versión 0.5 de desarrollo. No utilizar datos reales.
+Plataforma multiempresa jurídica. Versión 0.6 de desarrollo. No utilizar datos reales.
 
-[Backend](docs/BACKEND.md) · [Procesamiento](docs/PROCESSING.md) · [Operaciones](docs/OPERATIONS.md) · [Motor IA](docs/AI.md) · [Instalación](docs/SETUP.md)
+[Backend](docs/BACKEND.md) · [Procesamiento](docs/PROCESSING.md) · [Operaciones](docs/OPERATIONS.md) · [IA](docs/AI.md) · [Biblioteca y digitalización](docs/LIBRARY_MEDIA.md) · [Instalación](docs/SETUP.md)
 
-Motor IA opt-in con fuentes revisadas, cola persistente, cupos por despacho y revisión humana. No incluye corpus legal oficial, OCR o transcripción. Nunca versionar credenciales ni expedientes.
+Biblioteca versionada con fuentes oficiales de referencia, OCR local y transcripción local mediante adaptadores opt-in, revisión de resultados y cola cifrada. El corpus real y los motores locales todavía deben aprovisionarse y validarse.
