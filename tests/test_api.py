@@ -1,28 +1,6 @@
-import os, tempfile
-from pathlib import Path
-os.environ['DATABASE_URL']='sqlite:///'+str(Path(tempfile.mkdtemp())/'test.db')
-from fastapi.testclient import TestClient
-from legal360.app import app, Base, engine, SessionLocal, Firm, User, ph, LoginSession, digest
-import pytest
+from legal360.app import SessionLocal, LoginSession, digest
+from tests.helpers import login, create_client, create_case, payload
 
-@pytest.fixture(scope='session')
-def ctx():
-    Base.metadata.create_all(engine)
-    with SessionLocal() as db:
-        for slug in ['uno','dos']:
-            f=Firm(slug=slug,name=slug); db.add(f); db.flush()
-            for role in ['admin','abogado','asistente']:
-                db.add(User(firm_id=f.id,name=role,email=role+'@test.local',password=ph.hash('Demo-password-123'),role=role))
-        db.commit()
-    with TestClient(app) as c: yield c
-
-def login(c,firm='uno',role='admin'):
-    r=c.post('/api/login',json={'firm':firm,'email':role+'@test.local','password':'Demo-password-123'}); assert r.status_code==200; return {'Authorization':'Bearer '+r.json()['token']}
-def create_client(c,h):
-    r=c.post('/api/clients',headers=h,json={'name':'Cliente de prueba'}); assert r.status_code==201; return r.json()['id']
-def payload(cid): return {'title':'Asunto de prueba','client_id':cid,'area':'Civil'}
-def create_case(c,h):
-    r=c.post('/api/cases',headers=h,json=payload(create_client(c,h))); assert r.status_code==201; return r.json()['id']
 def test_auth(ctx):
     assert ctx.get('/api/clients').status_code==401
     assert ctx.post('/api/login',json={'firm':'uno','email':'admin@test.local','password':'incorrecta'}).status_code==401

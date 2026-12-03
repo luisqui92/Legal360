@@ -1,10 +1,10 @@
-from tests.test_api import ctx, login, create_case, create_client
+from tests.helpers import login, create_case, create_client
 from cryptography.fernet import Fernet
 
 def test_case_members(ctx):
     admin, lawyer, other=login(ctx),login(ctx,role='abogado'),login(ctx,'dos')
     case=create_case(ctx,admin)
-    user=next(u for u in ctx.get('/api/users',headers=admin).json() if u['role']=='abogado')
+    user=next(u for u in ctx.get('/api/users',headers=admin).json() if u['email']=='abogado@test.local')
     assert ctx.get('/api/cases/'+case,headers=lawyer).status_code==404
     assert case not in [x['id'] for x in ctx.get('/api/cases',headers=lawyer).json()]
     assert ctx.post('/api/cases/'+case+'/members',headers=other,json={'user_id':user['id']}).status_code==404
